@@ -1,0 +1,37 @@
+[
+  {
+    "Country": "China",
+    "Topic": "drink",
+    "Gold": "oolong tea",
+    "Cloze": "[blank] is a traditional Chinese tea that is partially oxidized.",
+    "Question": "What is the traditional Chinese tea that is partially oxidized?"
+  },
+  {
+    "Country": "Indonesia",
+    "Topic": "food",
+    "Gold": "Satay",
+    "Cloze": "[blank] is a popular Indonesian dish that is similar to a kebab.",
+    "Question": "What is the popular Indonesian dish that is similar to a kebab?"
+  },
+  {
+    "Country": "Greece",
+    "Topic": "clothing",
+    "Gold": "tunic",
+    "Cloze": "The [blank] was a shirt or gown worn by women in ancient Greece and Rome.",
+    "Question": "What was the shirt or gown worn by women in ancient Greece and Rome called?"
+  },
+  {
+    "Country": "Nepal",
+    "Topic": "rituals",
+    "Gold": "Bikram Sambat",
+    "Cloze": "Nepal follows the [blank].",
+    "Question": "Which calendar does Nepal follow?"
+  },
+  {
+    "Country": "Peru",
+    "Topic": "food",
+    "Gold": "pisco",
+    "Cloze": "[blank] is a Peruvian brandy that is often used in cooking and has a unique flavor.",
+    "Question": "What is the Peruvian brandy that is often used in cooking and has a unique flavor?"
+  }
+]
