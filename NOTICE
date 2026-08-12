@@ -8,8 +8,13 @@ MIT -- see LICENSE
 --------------------------------------------------------------------------
 
 Everything except lit/ and the inherited files listed below is original work
-by CopeNLU, licensed under the MIT License. The CulTrace pipeline is not yet
-part of this release; the MIT terms apply to it when it lands.
+by CopeNLU, licensed under the MIT License: cultrace/, scripts/, and the
+CulTrace data files under data/ (candle_qa_full.json, candle_qa_pilot.json,
+candle_cloze_to_qa.py, sample_candle.py).
+
+data/candle_qa_full.json is additionally a derived work of CANDLE
+(https://candle.mpi-inf.mpg.de/, CC-BY-4.0) and carries CC-BY-4.0 with
+attribution to the CANDLE authors.
 
 --------------------------------------------------------------------------
 Apache License 2.0 -- see LICENSE.Apache-2.0
@@ -34,9 +39,18 @@ Also inherited from LatentQA under Apache-2.0:
 
 LatentQA's own README is preserved at docs/README.latentqa.md.
 
-As of this merge, no files inherited from LatentQA have been modified.
-Modifications made after this point are recorded here and can be inspected
-with `git diff a2dcb6f -- lit/`.
+The following inherited files have been modified, to support target models
+beyond Llama-3 (Gemma-3, Qwen3, Ministral), per-layer decoder training,
+system-prompt masking, and loading adapters from a Hub subfolder:
+
+    lit/train.py
+    lit/reading.py
+    lit/configs/train_config.py
+    lit/configs/peft_config.py
+    lit/utils/dataset_utils.py
+    lit/utils/infra_utils.py
+
+Run `git diff a2dcb6f -- lit/` for the exact changes.
 
 --------------------------------------------------------------------------
 
