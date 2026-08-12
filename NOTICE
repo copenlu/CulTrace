@@ -7,8 +7,9 @@ This repository contains code under two licenses.
 MIT -- see LICENSE
 --------------------------------------------------------------------------
 
-Everything except lit/ is original work by CopeNLU, licensed under the MIT
-License: src/culturescope/, Data/, and this file.
+Everything except lit/ and the inherited files listed below is original work
+by CopeNLU, licensed under the MIT License. The CulTrace pipeline is not yet
+part of this release; the MIT terms apply to it when it lands.
 
 --------------------------------------------------------------------------
 Apache License 2.0 -- see LICENSE.Apache-2.0
