@@ -72,9 +72,14 @@ def main(**kwargs):
     target_model = get_model(
         args.target_model_name, tokenizer, fsdp_args=fsdp_args, device=device, rank=rank
     )
-    lora_params = {
-        k.name: getattr(lora_config(), k.name) for k in fields(lora_config())
-    }
+    lora_args = lora_config()
+    # "--r" is ambiguous with torchrun's own "--rdzv-*" flags, so accept the
+    # CLI-friendly alias "--lora_r" and map it onto the dataclass's "r" field.
+    lora_kwargs = dict(kwargs)
+    if "lora_r" in lora_kwargs:
+        lora_kwargs["r"] = lora_kwargs.pop("lora_r")
+    update_config(lora_args, **lora_kwargs)
+    lora_params = {k.name: getattr(lora_args, k.name) for k in fields(lora_config())}
     peft_config = LoraConfig(**lora_params)
     decoder_model = get_model(
         args.target_model_name,

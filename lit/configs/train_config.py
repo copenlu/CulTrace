@@ -29,7 +29,7 @@ class train_config:
     eval_qa: str = ""
     eval_every_n_steps: int = 500
     # Please change to a directory with ample space as model checkpoints are saved here
-    output_dir: str = "out/runs"
+    output_dir: str = "out/final"
     save_model: bool = True
     save_every_n_steps: int = 500
     use_wandb: bool = False
@@ -47,13 +47,13 @@ class train_config:
     num_layers_to_sample: int = 1
 
     # Training args
-    batch_size_training: int = 4
+    batch_size_training: int = 8
     gradient_accumulation_steps: int = 1
     gradient_clipping: bool = False
     gradient_clipping_threshold: float = 1.0
-    num_epochs: int = 5
+    num_epochs: int = 1
     num_workers_dataloader: int = 1
-    lr: float = 3e-5
+    lr: float = 1e-4
     ema_decay: float = 1
     warmup_steps: int = 0
     weight_decay: float = 0.01

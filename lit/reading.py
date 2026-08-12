@@ -5,7 +5,7 @@ import numpy as np
 import torch
 from transformers import PreTrainedModel
 
-from lit.utils.dataset_utils import tokenize, BASE_DIALOG, ENCODER_CHAT_TEMPLATES
+from lit.utils.dataset_utils import lqa_tokenize as tokenize, BASE_DIALOG, ENCODER_CHAT_TEMPLATES
 from lit.utils.activation_utils import latent_qa
 from lit.utils.infra_utils import (
     update_config,

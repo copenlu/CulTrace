@@ -7,18 +7,17 @@ from typing import List
 
 @dataclass
 class lora_config:
-    r: int = 16
-    lora_alpha: int = 32
+    r: int = 32
+    lora_alpha: int = 64
     target_modules: List[str] = field(
         default_factory=lambda: [
             "q_proj",
-            "k_proj",
             "v_proj",
+            "k_proj",
             "o_proj",
             "gate_proj",
             "up_proj",
-            "down_proj",
-            "lm_head",
+            "down_proj"
         ]
     )
     bias = "none"

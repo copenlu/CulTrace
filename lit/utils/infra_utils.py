@@ -102,12 +102,12 @@ def save_model(decoder_model, ema_model, tokenizer, args, epoch, steps, logger, 
         output_dir = (
             args.checkpoint_dir
             + f"/epoch{epoch}-steps{steps}"
-            + f"-{datetime.now().strftime('%Y-%m-%d_%H-%M-%S')}"
+            # + f"-{datetime.now().strftime('%Y-%m-%d_%H-%M-%S')}"
         )
         ema_output_dir = (
             args.checkpoint_dir
             + f"/ema-epoch{epoch}-steps{steps}"
-            + f"-{datetime.now().strftime('%Y-%m-%d_%H-%M-%S')}"
+            # + f"-{datetime.now().strftime('%Y-%m-%d_%H-%M-%S')}"
         )
     else:
         output_dir, ema_output_dir = None, None
@@ -240,6 +240,7 @@ def get_model(
     tokenizer,
     peft_config=None,
     load_peft_checkpoint=None,
+    peft_subfolder=None,
     fsdp_args=None,
     device=None,
     rank=None,
@@ -263,9 +264,15 @@ def get_model(
             with init_empty_weights():                        # everything on meta
                 model = AutoModelForCausalLM.from_config(config)
     else:
+        try:
+            import flash_attn  # noqa: F401
+
+            attn_implementation = "flash_attention_2"
+        except ImportError:
+            attn_implementation = "sdpa"
         model = AutoModelForCausalLM.from_pretrained(
             model_name,
-            attn_implementation="flash_attention_2",
+            attn_implementation=attn_implementation,
             torch_dtype=torch.bfloat16,
             #use_cache=None,
             device_map="auto" if device == "auto" else None,
@@ -282,14 +289,22 @@ def get_model(
     if peft_config is not None:
         model = get_peft_model(model, peft_config)
     elif load_peft_checkpoint is not None:
-        model = PeftModel.from_pretrained(model, load_peft_checkpoint)
+        # peft_subfolder selects a layer's adapter inside a Hub repo that holds
+        # one subfolder per read layer (see cultrace/hub_utils.py). None for a
+        # local checkpoint dir or a single-adapter Hub id.
+        peft_kwargs = {"subfolder": peft_subfolder} if peft_subfolder else {}
+        model = PeftModel.from_pretrained(model, load_peft_checkpoint, **peft_kwargs)
 
     # Distribute models
     if fsdp_args is None:
         if device is not None and device != "auto":
             model = model.to(device)
         if distributed_training:
-            model = DDP(model, device_ids=[rank])
+            # find_unused_parameters is required for multimodal models (e.g. Gemma3)
+            # where LoRA's substring-based target_modules matching also injects
+            # adapters into the vision tower, which never runs during text-only
+            # forward passes and would otherwise deadlock DDP's gradient sync.
+            model = DDP(model, device_ids=[rank], find_unused_parameters=True)
         return model
     else:
         hsdp_device_mesh = None
@@ -372,12 +387,22 @@ def get_modules(
                 eval("target_model.module.model.model.layers")
                 target_model_str = "target_model.module.model.model"
             except:
-                # Gemma-series models use model.language_model bc of multimodality
+                # Gemma-series models use model.language_model bc of multimodality.
+                # transformers>=4.5x exposes language_model.layers directly (no
+                # extra .model); older versions used language_model.model.layers.
                 try:
-                    eval("target_model.language_model.model.layers")
-                    target_model_str = "target_model.language_model.model"
+                    eval("target_model.language_model.layers")
+                    target_model_str = "target_model.language_model"
                 except:
-                    target_model_str = "target_model.module.language_model.model"
+                    try:
+                        eval("target_model.module.language_model.layers")
+                        target_model_str = "target_model.module.language_model"
+                    except:
+                        try:
+                            eval("target_model.language_model.model.layers")
+                            target_model_str = "target_model.language_model.model"
+                        except:
+                            target_model_str = "target_model.module.language_model.model"
     try:
         eval("decoder_model.model.layers")
         decoder_model_str = "decoder_model.model"
@@ -390,12 +415,22 @@ def get_modules(
                 eval("decoder_model.module.model.model.layers")
                 decoder_model_str = "decoder_model.module.model.model"
             except:
-                # Gemma-series models use model.language_model bc of multimodality
+                # Gemma-series models use model.language_model bc of multimodality.
+                # transformers>=4.5x exposes language_model.layers directly (no
+                # extra .model); older versions used language_model.model.layers.
                 try:
-                    eval("decoder_model.language_model.model.layers")
-                    decoder_model_str = "decoder_model.language_model.model"
+                    eval("decoder_model.language_model.layers")
+                    decoder_model_str = "decoder_model.language_model"
                 except:
-                    decoder_model_str = "decoder_model.module.language_model.model"
+                    try:
+                        eval("decoder_model.module.language_model.layers")
+                        decoder_model_str = "decoder_model.module.language_model"
+                    except:
+                        try:
+                            eval("decoder_model.language_model.model.layers")
+                            decoder_model_str = "decoder_model.language_model.model"
+                        except:
+                            decoder_model_str = "decoder_model.module.language_model.model"
 
     # List[List[Module]]
     module_read, module_write = [], []
@@ -418,6 +453,12 @@ def get_modules(
             raise NotImplementedError
         module_read.append(module_read_i)
         module_write.append(module_write_i)
+
+    # print("Module_read")
+    # print(module_read)
+    # print("Module_write")
+    # print(module_write)
+    
     return module_read, module_write
 
 

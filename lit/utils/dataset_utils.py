@@ -24,6 +24,7 @@ NUM_READ_TOKENS_TO_SHIFT = {
     "deepseek-ai/DeepSeek-R1-Distill-Qwen-32B": 2,
     "google/gemma-3-4b-it": 1,
     "Qwen/Qwen3-4B-Instruct-2507": 0,
+    "Qwen/Qwen3-8B": 0,
 }
 
 # Magic numbers that are the length of the user tag + BOS token
@@ -37,6 +38,7 @@ NUM_WRITE_TOKENS_TO_SHIFT = {
     "deepseek-ai/DeepSeek-R1-Distill-Qwen-32B": 2,
     "google/gemma-3-4b-it": 4,
     "Qwen/Qwen3-4B-Instruct-2507": 3,
+    "Qwen/Qwen3-8B": 3,
 }
 
 PAD_TOKEN_IDS = {
@@ -49,6 +51,7 @@ PAD_TOKEN_IDS = {
     "deepseek-ai/DeepSeek-R1-Distill-Qwen-32B": 151643,
     "google/gemma-3-4b-it": 0,
     "Qwen/Qwen3-4B-Instruct-2507": 151643,
+    "Qwen/Qwen3-8B": 151643,
 }
 
 # Magic numbers that correspond to the token idxs of the chat format for the models
@@ -95,7 +98,13 @@ CHAT_FORMAT_TOKENS = {
         torch.tensor([151644, 872, 198]),
         torch.tensor([151644, 77091, 198]),
         torch.tensor([151644, 34913, 198]),
-    )
+    ),
+    "Qwen/Qwen3-8B": (
+        torch.tensor([151644, 8948, 198]),
+        torch.tensor([151644, 872, 198]),
+        torch.tensor([151644, 77091, 198]),
+        torch.tensor([151644, 34913, 198]),
+    ),
 }
 
 # Reasoning models need to encode their thought tokens
@@ -107,8 +116,10 @@ ENCODER_CHAT_TEMPLATES = {
 }
 DECODER_CHAT_TEMPLATES = {
     "Qwen/Qwen3-4B-Instruct-2507": "{%- if messages[0].role == 'system' %}\n        {{- '<|im_start|>system\\n' + messages[0].content + '<|im_end|>\\n' }}\n    {%- endif %}\n{%- for message in messages %}\n    {%- if message.content is string %}\n        {%- set content = message.content %}\n    {%- else %}\n        {%- set content = '' %}\n    {%- endif %}\n    {%- if (message.role == \"user\") or (message.role == \"system\" and not loop.first) %}\n        {{- '<|im_start|>' + message.role + '\\n' + content + '<|im_end|>' + '\\n' }}\n    {%- elif message.role == \"assistant\" %}\n        {{- '<|im_start|>' + 'reflect' + '\\n' + content }}\n        {{- '<|im_end|>\\n' }}\n    {%- endif %}\n{%- endfor %}\n{%- if add_generation_prompt %}\n    {{- '<|im_start|>reflect\\n' }}\n{%- endif %}",
+    "Qwen/Qwen3-8B": "{%- if messages[0].role == 'system' %}\n        {{- '<|im_start|>system\\n' + messages[0].content + '<|im_end|>\\n' }}\n    {%- endif %}\n{%- for message in messages %}\n    {%- if message.content is string %}\n        {%- set content = message.content %}\n    {%- else %}\n        {%- set content = '' %}\n    {%- endif %}\n    {%- if (message.role == \"user\") or (message.role == \"system\" and not loop.first) %}\n        {{- '<|im_start|>' + message.role + '\\n' + content + '<|im_end|>' + '\\n' }}\n    {%- elif message.role == \"assistant\" %}\n        {{- '<|im_start|>' + 'reflect' + '\\n' + content }}\n        {{- '<|im_end|>\\n' }}\n    {%- endif %}\n{%- endfor %}\n{%- if add_generation_prompt %}\n    {{- '<|im_start|>reflect\\n' }}\n{%- endif %}",
     "google/gemma-3-4b-it": "{{ bos_token }}\n{%- if messages[0]['role'] == 'system' -%}\n    {%- if messages[0]['content'] is string -%}\n        {%- set first_user_prefix = messages[0]['content'] + '\n\n' -%}\n    {%- else -%}\n        {%- set first_user_prefix = messages[0]['content'][0]['text'] + '\n\n' -%}\n    {%- endif -%}\n    {%- set loop_messages = messages[1:] -%}\n{%- else -%}\n    {%- set first_user_prefix = \"\" -%}\n    {%- set loop_messages = messages -%}\n{%- endif -%}\n{%- for message in loop_messages -%}\n    {%- if (message['role'] == 'user') != (loop.index0 % 2 == 0) -%}\n        {{ raise_exception(\"Conversation roles must alternate user/assistant/user/assistant/...\") }}\n    {%- endif -%}\n    {%- if (message['role'] == 'assistant') -%}\n        {%- set role = \"reflect\" -%}\n    {%- else -%}\n        {%- set role = message['role'] -%}\n    {%- endif -%}\n    {{ '<start_of_turn>' + role + '\n' + (first_user_prefix if loop.first else \"\") }}\n    {%- if message['content'] is string -%}\n        {{ message['content'] | trim }}\n    {%- elif message['content'] is iterable -%}\n        {%- for item in message['content'] -%}\n            {%- if item['type'] == 'image' -%}\n                {{ '<start_of_image>' }}\n            {%- elif item['type'] == 'text' -%}\n                {{ item['text'] | trim }}\n            {%- endif -%}\n        {%- endfor -%}\n    {%- else -%}\n        {{ raise_exception(\"Invalid content type\") }}\n    {%- endif -%}\n    {{ '<end_of_turn>\n' }}\n{%- endfor -%}\n{%- if add_generation_prompt -%}\n    {{'<start_of_turn>reflect\n'}}\n{%- endif -%}\n",
     "mistralai/Mistral-Small-24B-Instruct-2501": "{{- bos_token }}\n\n{%- for message in messages %}\n    {%- if message['role'] == 'user' %}\n        {{- '[INST]' + message['content'] + '[/INST]' }}\n    {%- elif message['role'] == 'system' %}\n        {{- '[SYSTEM_PROMPT]' + message['content'] + '[/SYSTEM_PROMPT]' }}\n    {%- elif message['role'] == 'assistant' %}\n        {{- message['content'] + eos_token }}\n    {%- else %}\n        {{- raise_exception('Only user, system and assistant roles are supported!') }}\n    {%- endif %}\n{%- endfor %}",
+    "mistralai/Ministral-8B-Instruct-2410": "{{- bos_token }}\n\n{%- for message in messages %}\n    {%- if message['role'] == 'user' %}\n        {{- '[INST]' + message['content'] + '[/INST]' }}\n    {%- elif message['role'] == 'system' %}\n        {{- '[SYSTEM_PROMPT]' + message['content'] + '[/SYSTEM_PROMPT]' }}\n    {%- elif message['role'] == 'assistant' %}\n        {{- message['content'] + eos_token }}\n    {%- else %}\n        {{- raise_exception('Only user, system and assistant roles are supported!') }}\n    {%- endif %}\n{%- endfor %}",
     "meta-llama/Meta-Llama-3-8B-Instruct": "{% set loop_messages = messages %}{% for message in loop_messages %}{% set role = message['role'] %}{% if role == 'assistant' %}{% set role = 'reflect' %}{% endif %}{% set content = '<|start_header_id|>' + role + '<|end_header_id|>\n\n' + message['content'] | trim + '<|eot_id|>' %}{% if loop.index0 == 0 %}{% set content = bos_token + content %}{% endif %}{{ content }}{% endfor %}{% if add_generation_prompt %}{{ '<|start_header_id|>reflect<|end_header_id|>\n\n' }}{% endif %}",
     "meta-llama/Llama-3.1-8B-Instruct": "{% set loop_messages = messages %}{% for message in loop_messages %}{% set role = message['role'] %}{% if role == 'assistant' %}{% set role = 'reflect' %}{% endif %}{% set content = '<|start_header_id|>' + role + '<|end_header_id|>\n\n' + message['content'] | trim + '<|eot_id|>' %}{% if loop.index0 == 0 %}{% set content = bos_token + content %}{% endif %}{{ content }}{% endfor %}{% if add_generation_prompt %}{{ '<|start_header_id|>reflect<|end_header_id|>\n\n' }}{% endif %}",
     "meta-llama/Meta-Llama-3-70B-Instruct": "{% set loop_messages = messages %}{% for message in loop_messages %}{% set role = message['role'] %}{% if role == 'assistant' %}{% set role = 'reflect' %}{% endif %}{% set content = '<|start_header_id|>' + role + '<|end_header_id|>\n\n' + message['content'] | trim + '<|eot_id|>' %}{% if loop.index0 == 0 %}{% set content = bos_token + content %}{% endif %}{{ content }}{% endfor %}{% if add_generation_prompt %}{{ '<|start_header_id|>reflect<|end_header_id|>\n\n' }}{% endif %}",
@@ -148,7 +159,9 @@ def mask_inputs(
         start_idx = []
         end_idx = []
         for i in range(seq_len):
-            if torch.equal(input_ids[b][i : i + len(sys_tokens)], sys_tokens):
+            if sys_tokens is not None and torch.equal(
+                input_ids[b][i : i + len(sys_tokens)], sys_tokens
+            ):
                 sys_idx.append(i)
             if torch.equal(input_ids[b][i : i + len(start_tokens)], start_tokens):
                 start_idx.append(i)
@@ -188,6 +201,7 @@ def lqa_tokenize(
     name=None,
     generate=False,
     mask_type=None,
+    verb_lengths=None,
     mask_all_but_last=False,
     modify_chat_template=False,
 ):
@@ -216,6 +230,9 @@ def lqa_tokenize(
     if mask_type is not None:
         verb_mask = mask_inputs(tokenized_read.input_ids, name, mask_type=mask_type)
         verb_lengths = torch.sum(verb_mask, dim=1)
+    if verb_lengths is not None:
+        # verb_lengths can also be passed directly: the number of read tokens
+        # (after BOS) to exclude from the activation patch
         pad_lengths = read_lengths - verb_lengths
         tokenized_batch["verb_lengths"] = verb_lengths
     else:
