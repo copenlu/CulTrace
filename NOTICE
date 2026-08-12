@@ -1,0 +1,45 @@
+CulTrace
+Copyright (c) 2025 CopeNLU
+
+This repository contains code under two licenses.
+
+--------------------------------------------------------------------------
+MIT -- see LICENSE
+--------------------------------------------------------------------------
+
+Everything except lit/ is original work by CopeNLU, licensed under the MIT
+License: src/culturescope/, Data/, and this file.
+
+--------------------------------------------------------------------------
+Apache License 2.0 -- see LICENSE.Apache-2.0
+--------------------------------------------------------------------------
+
+Everything under lit/ originates in LatentQA
+(https://github.com/aypan17/latentqa), Copyright 2024 Alexander Pan,
+Lijie Chen, and Jacob Steinhardt, licensed under the Apache License,
+Version 2.0. It was merged in at upstream commit a2dcb6f and remains under
+Apache-2.0.
+
+Also inherited from LatentQA under Apache-2.0:
+
+    __init__.py
+    controls/
+    data/curate_gpt_data.py
+    data/prompts.py
+    data/train/
+    data/eval/
+    prompts/
+    requirements.txt
+
+LatentQA's own README is preserved at docs/README.latentqa.md.
+
+As of this merge, no files inherited from LatentQA have been modified.
+Modifications made after this point are recorded here and can be inspected
+with `git diff a2dcb6f -- lit/`.
+
+--------------------------------------------------------------------------
+
+If you use the decoder training machinery in lit/, please cite:
+
+  Pan, A., Chen, L., & Steinhardt, J. (2024). LatentQA: Teaching LLMs to
+  Decode Activations Into Natural Language. arXiv:2412.08686.
